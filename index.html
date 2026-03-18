@@ -442,7 +442,7 @@
           <select id="ticker" onchange="onTickerChange()">
             <option value="JEPQ">JEPQ — JPMorgan Nasdaq Equity Premium Income ETF</option>
             <option value="JEPI">JEPI — JPMorgan Equity Premium Income ETF</option>
-            <option value="INV">インベスコ世界厳選株式オープン（毎月決算型）</option>
+            <option value="INV">インベスコ世界厳選株式オープン（毎月決算型）※特別分配金含む</option>
             <option value="1489">1489 — NF・日経高配当50 ETF</option>
             <option value="1698">1698 — 日本高配当ETF（東証配当フォーカス100）</option>
             <option value="235A">235A — Global X 高配当30-日本株式 ETF</option>
@@ -641,14 +641,14 @@ const TICKERS = {
   },
   INV: {
     name: 'インベスコ世界',
-    fullName: 'インベスコ 世界厳選株式オープン＜為替ヘッジなし＞（毎月決算型）',
+    fullName: 'インベスコ 世界厳選株式オープン＜為替ヘッジなし＞（毎月決算型）※特別分配金含む実績値',
     currency: 'JPY',
-    price: 8605,
-    annualDiv: 1800,
+    price: 0.8605,  // 1口あたり基準価額（基準価額8,605円÷10,000）
+    annualDiv: 1320,
     freq: 12,
     unit: 'JPY/1万口',
     divPer1: 0.18, // 1口あたり = 1800/10000
-    priceNote: '2026年3月時点参考 8,605円'
+    priceNote: '基準価額 8,605円/万口（2026年3月）※特別分配金含む実績値'
   },
   1489: {
     name: '1489',
@@ -725,7 +725,7 @@ function onTickerChange() {
   const divDisplay = key === 'INV'
     ? `¥${t.annualDiv.toLocaleString()} /1万口`
     : (t.currency === 'USD' ? `$${t.annualDiv.toFixed(5)} /口` : `¥${t.annualDiv.toLocaleString()} /口`);
-  const priceDisplay = t.currency === 'USD' ? `$${t.price.toFixed(2)}` : `¥${t.price.toLocaleString()}`;
+  const priceDisplay = key === 'INV' ? `¥8,605 /万口` : (t.currency === 'USD' ? `$${t.price.toFixed(2)}` : `¥${t.price.toLocaleString()}`);
 
   document.getElementById('ti-price').textContent = priceDisplay;
   document.getElementById('ti-div').textContent = divDisplay;
