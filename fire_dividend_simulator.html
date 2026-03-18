@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FIRE配当生活シミュレーター</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;600;700&family=DM+Mono:wght@300;400;500&family=Playfair+Display:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c0f;
+    --bg2: #111318;
+    --bg3: #181c22;
+    --border: #252a34;
+    --border2: #2e3545;
+    --gold: #c9a94a;
+    --gold2: #e8c96a;
+    --gold3: #f5e4a8;
+    --text: #e8e4dc;
+    --text2: #9a9790;
+    --text3: #5c5a56;
+    --green: #4aad7a;
+    --green2: #62c990;
+    --red: #e05252;
+    --accent: #4a7fc9;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Serif JP', serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* HERO */
+  .hero {
+    position: relative;
+    padding: 72px 24px 56px;
+    text-align: center;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(201,169,74,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-label {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    color: var(--gold);
+    border: 1px solid rgba(201,169,74,0.3);
+    padding: 4px 16px;
+    border-radius: 2px;
+    margin-bottom: 24px;
+    text-transform: uppercase;
+  }
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(28px, 6vw, 56px);
+    font-weight: 900;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    background: linear-gradient(135deg, var(--gold3) 0%, var(--gold) 50%, var(--gold2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .hero-sub {
+    margin-top: 16px;
+    font-size: 14px;
+    color: var(--text2);
+    font-weight: 300;
+    letter-spacing: 0.05em;
+  }
+  .divider-ornament {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-content: center;
+    margin: 32px auto;
+    max-width: 300px;
+  }
+  .divider-ornament::before, .divider-ornament::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    opacity: 0.4;
+  }
+  .divider-ornament span {
+    font-size: 18px;
+    color: var(--gold);
+    opacity: 0.6;
+  }
+
+  /* MAIN LAYOUT */
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 20px 80px;
+  }
+
+  /* CARDS */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 28px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    opacity: 0.5;
+  }
+  .card-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  /* INPUTS */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media(max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+  .form-group { display: flex; flex-direction: column; gap: 8px; }
+  .form-group label {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--text2);
+    font-family: 'DM Mono', monospace;
+  }
+  .form-group select, .form-group input {
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    padding: 10px 14px;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 14px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+    width: 100%;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .form-group select:focus, .form-group input:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 2px rgba(201,169,74,0.15);
+  }
+  .select-wrap { position: relative; }
+  .select-wrap::after {
+    content: '▾';
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--gold);
+    pointer-events: none;
+    font-size: 12px;
+  }
+  .currency-row { display: flex; gap: 8px; }
+  .currency-row input { flex: 1; }
+
+  /* TICKER INFO */
+  .ticker-info {
+    margin-top: 14px;
+    padding: 12px 14px;
+    background: var(--bg3);
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+  }
+  .ticker-info-item { display: flex; flex-direction: column; gap: 3px; }
+  .ticker-info-item .t-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    color: var(--text3);
+    text-transform: uppercase;
+  }
+  .ticker-info-item .t-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--gold2);
+  }
+
+  /* CALC BUTTON */
+  .calc-btn {
+    width: 100%;
+    margin-top: 24px;
+    padding: 14px;
+    background: linear-gradient(135deg, #8a6b1a, var(--gold), #8a6b1a);
+    background-size: 200% 100%;
+    border: none;
+    border-radius: 4px;
+    color: #0a0c0f;
+    font-family: 'Noto Serif JP', serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    cursor: pointer;
+    transition: background-position 0.4s, transform 0.15s;
+  }
+  .calc-btn:hover {
+    background-position: 100% 0;
+    transform: translateY(-1px);
+  }
+  .calc-btn:active { transform: translateY(0); }
+
+  /* RESULTS */
+  .results-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+  @media(max-width: 600px) { .results-grid { grid-template-columns: 1fr; } }
+  .result-box {
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    padding: 20px;
+    text-align: center;
+  }
+  .result-box.highlight {
+    border-color: rgba(201,169,74,0.4);
+    background: rgba(201,169,74,0.06);
+  }
+  .result-box .r-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    color: var(--text3);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .result-box .r-val {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--gold2);
+    line-height: 1;
+  }
+  .result-box .r-sub {
+    font-size: 11px;
+    color: var(--text3);
+    margin-top: 6px;
+    font-family: 'DM Mono', monospace;
+  }
+  .result-box .r-units {
+    font-size: 12px;
+    color: var(--text2);
+    margin-top: 4px;
+  }
+
+  /* YIELD BAR */
+  .yield-section { margin-top: 8px; }
+  .yield-label-row {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--text3);
+    margin-bottom: 6px;
+  }
+  .yield-bar-outer {
+    height: 6px;
+    background: var(--bg3);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .yield-bar-inner {
+    height: 100%;
+    border-radius: 3px;
+    background: linear-gradient(90deg, var(--gold), var(--green));
+    transition: width 0.8s cubic-bezier(0.23, 1, 0.32, 1);
+    width: 0%;
+  }
+
+  /* BREAKDOWN TABLE */
+  .breakdown-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+  }
+  .breakdown-table th {
+    text-align: left;
+    padding: 8px 10px;
+    color: var(--text3);
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    border-bottom: 1px solid var(--border);
+    text-transform: uppercase;
+  }
+  .breakdown-table td {
+    padding: 10px 10px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text2);
+  }
+  .breakdown-table td.val { color: var(--gold2); text-align: right; }
+  .breakdown-table td.name { color: var(--text); font-size: 11px; }
+
+  /* FIRE SECTION */
+  .fire-section {
+    margin-top: 8px;
+  }
+  .fire-inputs {
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .fire-inputs .form-group { flex: 1; min-width: 160px; }
+  .fire-metric {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+    background: var(--bg3);
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    margin-bottom: 12px;
+  }
+  .fire-metric .fm-icon { font-size: 24px; }
+  .fire-metric .fm-body { flex: 1; }
+  .fire-metric .fm-title {
+    font-size: 11px;
+    color: var(--text3);
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 0.1em;
+    margin-bottom: 4px;
+  }
+  .fire-metric .fm-val {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    color: var(--gold2);
+    font-weight: 700;
+  }
+  .fire-metric .fm-sub {
+    font-size: 11px;
+    color: var(--text3);
+    font-family: 'DM Mono', monospace;
+    margin-top: 2px;
+  }
+  .fire-bar-section { margin-top: 16px; }
+  .fire-progress-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text3);
+    margin-bottom: 8px;
+    display: flex;
+    justify-content: space-between;
+  }
+  .fire-bar-outer {
+    height: 10px;
+    background: var(--bg3);
+    border-radius: 5px;
+    overflow: hidden;
+    margin-bottom: 6px;
+  }
+  .fire-bar-inner {
+    height: 100%;
+    border-radius: 5px;
+    background: linear-gradient(90deg, #e05252, #c9a94a, #4aad7a);
+    transition: width 1s cubic-bezier(0.23, 1, 0.32, 1);
+    width: 0%;
+  }
+
+  /* CHART */
+  .chart-wrap {
+    position: relative;
+    height: 200px;
+    margin-top: 8px;
+  }
+  canvas { border-radius: 4px; }
+
+  /* DISCLAIMER */
+  .disclaimer {
+    margin-top: 32px;
+    padding: 16px 20px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: rgba(255,255,255,0.02);
+  }
+  .disclaimer p {
+    font-size: 11px;
+    color: var(--text3);
+    line-height: 1.8;
+    font-family: 'DM Mono', monospace;
+  }
+  .disclaimer p + p { margin-top: 6px; }
+
+  /* HIDDEN */
+  .hidden { display: none !important; }
+  .fade-in { animation: fadeIn 0.5s ease forwards; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Number display */
+  .num-up { color: var(--green2) !important; }
+  .num-down { color: var(--red) !important; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-label">◈ FIRE Dividend Simulator ◈</div>
+  <h1>配当生活シミュレーター</h1>
+  <p class="hero-sub">高配当ETF・株式で「配当だけで生きる」日はいつ来るか</p>
+  <div class="divider-ornament"><span>✦</span></div>
+</div>
+
+<div class="container">
+
+  <!-- INPUT CARD -->
+  <div class="card">
+    <div class="card-title">▸ 投資条件を入力</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>銘柄</label>
+        <div class="select-wrap">
+          <select id="ticker" onchange="onTickerChange()">
+            <option value="JEPQ">JEPQ — JPMorgan Nasdaq Equity Premium Income ETF</option>
+            <option value="JEPI">JEPI — JPMorgan Equity Premium Income ETF</option>
+            <option value="INV">インベスコ世界厳選株式オープン（毎月決算型）</option>
+            <option value="1489">1489 — NF・日経高配当50 ETF</option>
+            <option value="1698">1698 — 日本高配当ETF（東証配当フォーカス100）</option>
+            <option value="235A">235A — Global X 高配当30-日本株式 ETF</option>
+            <option value="NTT">NTT（9432）</option>
+            <option value="MUFG">三菱UFJフィナンシャル・グループ（8306）</option>
+            <option value="JT">JT・日本たばこ産業（2914）</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>投資金額</label>
+        <input type="number" id="amount" value="1000000" min="1" step="10000" placeholder="例：1000000">
+      </div>
+      <div class="form-group">
+        <label>表示通貨</label>
+        <div class="select-wrap">
+          <select id="currency" onchange="onCurrencyChange()">
+            <option value="JPY">JPY（日本円）</option>
+            <option value="USD">USD（米ドル）</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>為替レート（USD/JPY）</label>
+        <input type="number" id="fx" value="150" min="1" step="0.1" placeholder="例：150">
+      </div>
+    </div>
+
+    <!-- Ticker Info -->
+    <div class="ticker-info" id="tickerInfo">
+      <div class="ticker-info-item">
+        <span class="t-label">参考価格</span>
+        <span class="t-val" id="ti-price">—</span>
+      </div>
+      <div class="ticker-info-item">
+        <span class="t-label">年間分配金/株</span>
+        <span class="t-val" id="ti-div">—</span>
+      </div>
+      <div class="ticker-info-item">
+        <span class="t-label">分配回数/年</span>
+        <span class="t-val" id="ti-freq">—</span>
+      </div>
+    </div>
+
+    <button class="calc-btn" onclick="calculate()">✦ シミュレーション実行</button>
+  </div>
+
+  <!-- RESULTS CARD -->
+  <div class="card hidden" id="resultsCard">
+    <div class="card-title">▸ シミュレーション結果</div>
+    <div class="results-grid">
+      <div class="result-box">
+        <div class="r-label">想定保有口数 / 株数</div>
+        <div class="r-val" id="res-units">—</div>
+        <div class="r-sub" id="res-units-sub">口 / 株</div>
+      </div>
+      <div class="result-box">
+        <div class="r-label">参考利回り（税引前）</div>
+        <div class="r-val" id="res-yield">—</div>
+        <div class="r-sub">% / 年</div>
+      </div>
+      <div class="result-box highlight">
+        <div class="r-label">想定月間分配金</div>
+        <div class="r-val" id="res-monthly">—</div>
+        <div class="r-sub" id="res-monthly-unit">—</div>
+      </div>
+      <div class="result-box highlight">
+        <div class="r-label">想定年間分配金</div>
+        <div class="r-val" id="res-annual">—</div>
+        <div class="r-sub" id="res-annual-unit">—</div>
+      </div>
+    </div>
+
+    <!-- Yield bar -->
+    <div class="yield-section">
+      <div class="yield-label-row">
+        <span>利回り（参考）</span>
+        <span id="yield-pct-label">0%</span>
+      </div>
+      <div class="yield-bar-outer"><div class="yield-bar-inner" id="yieldBar"></div></div>
+    </div>
+
+    <!-- Breakdown -->
+    <div style="margin-top:20px">
+      <table class="breakdown-table">
+        <thead>
+          <tr>
+            <th>計算項目</th>
+            <th style="text-align:right">値</th>
+          </tr>
+        </thead>
+        <tbody id="breakdownBody"></tbody>
+      </table>
+    </div>
+
+    <!-- Chart -->
+    <div style="margin-top:24px">
+      <div class="card-title">▸ 月別分配金イメージ（年間）</div>
+      <div class="chart-wrap">
+        <canvas id="divChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- FIRE SIMULATOR -->
+  <div class="card hidden" id="fireCard">
+    <div class="card-title">🔥 FIREシミュレーター — 配当だけで生活できるまで</div>
+    <div class="fire-section">
+      <div class="fire-inputs">
+        <div class="form-group">
+          <label>月間生活費の目標</label>
+          <input type="number" id="fireTarget" value="200000" step="10000" onchange="calcFire()" placeholder="例：200000">
+        </div>
+        <div class="form-group">
+          <label>現在の総資産（同通貨）</label>
+          <input type="number" id="fireCurrent" value="3000000" step="100000" onchange="calcFire()" placeholder="例：3000000">
+        </div>
+        <div class="form-group">
+          <label>月間追加投資額</label>
+          <input type="number" id="fireMonthly" value="50000" step="10000" onchange="calcFire()" placeholder="例：50000">
+        </div>
+      </div>
+
+      <div id="fireResults">
+        <div class="fire-metric">
+          <div class="fm-icon">💰</div>
+          <div class="fm-body">
+            <div class="fm-title">FIRE達成に必要な総資産</div>
+            <div class="fm-val" id="fm-need">—</div>
+            <div class="fm-sub" id="fm-need-sub">生活費をこの銘柄の利回りで賄うための資産額</div>
+          </div>
+        </div>
+        <div class="fire-metric">
+          <div class="fm-icon">📅</div>
+          <div class="fm-body">
+            <div class="fm-title">あと何年でFIRE？（概算）</div>
+            <div class="fm-val" id="fm-years">—</div>
+            <div class="fm-sub" id="fm-years-sub">追加投資を続けた場合の単純計算</div>
+          </div>
+        </div>
+        <div class="fire-metric">
+          <div class="fm-icon">📊</div>
+          <div class="fm-body">
+            <div class="fm-title">現在の達成率</div>
+            <div class="fm-val" id="fm-pct">—</div>
+            <div class="fm-sub" id="fm-pct-sub">必要資産に対する現在資産の割合</div>
+          </div>
+        </div>
+        <div class="fire-bar-section">
+          <div class="fire-progress-label">
+            <span>FIRE達成度</span>
+            <span id="fire-prog-pct">0%</span>
+          </div>
+          <div class="fire-bar-outer"><div class="fire-bar-inner" id="fireBar"></div></div>
+          <div style="display:flex;justify-content:space-between;font-family:'DM Mono',monospace;font-size:10px;color:var(--text3);margin-top:4px">
+            <span>現在</span><span>FIRE</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- DISCLAIMER -->
+  <div class="disclaimer">
+    <p>⚠ 本シミュレーターの計算結果は税引前の概算です。</p>
+    <p>⚠ 2025年の実績分配金・株価データをもとに算出した参考値であり、将来の分配金・株価を保証するものではありません。</p>
+    <p>⚠ 為替変動・税制変更・運用方針の変更等により、実際の受取額は大きく異なる場合があります。</p>
+    <p>⚠ 投資判断はご自身の責任において行ってください。本ツールは投資助言を目的とするものではありません。</p>
+    <p>＊ データ取得基準日：2026年3月18日 / 価格は2025年の参考値を使用</p>
+  </div>
+
+</div>
+
+<script>
+// ===== DATA =====
+const TICKERS = {
+  JEPQ: {
+    name: 'JEPQ',
+    fullName: 'JPMorgan Nasdaq Equity Premium Income ETF',
+    currency: 'USD',
+    price: 55.24,
+    annualDiv: 6.00246,
+    freq: 12,
+    unit: 'USD/口',
+    priceNote: '2025年平均 55.24 USD'
+  },
+  JEPI: {
+    name: 'JEPI',
+    fullName: 'JPMorgan Equity Premium Income ETF',
+    currency: 'USD',
+    price: 56.88,
+    annualDiv: 4.68764,
+    freq: 12,
+    unit: 'USD/口',
+    priceNote: '2025年平均 56.88 USD'
+  },
+  INV: {
+    name: 'インベスコ世界',
+    fullName: 'インベスコ 世界厳選株式オープン＜為替ヘッジなし＞（毎月決算型）',
+    currency: 'JPY',
+    price: 8605,
+    annualDiv: 1800,
+    freq: 12,
+    unit: 'JPY/1万口',
+    divPer1: 0.18, // 1口あたり = 1800/10000
+    priceNote: '2026年3月時点参考 8,605円'
+  },
+  1489: {
+    name: '1489',
+    fullName: 'NF・日経高配当50 ETF',
+    currency: 'JPY',
+    price: 2371, // (2869+1873)/2 ≒ 2371
+    annualDiv: 89,
+    freq: 4,
+    unit: 'JPY/口',
+    priceNote: '2025年 高安中間 約2,371円'
+  },
+  1698: {
+    name: '1698',
+    fullName: '日本高配当ETF（東証配当フォーカス100）',
+    currency: 'JPY',
+    price: 3170,
+    annualDiv: 107.00,
+    freq: 4,
+    unit: 'JPY/口',
+    priceNote: '2025年 参考平均 約3,170円'
+  },
+  '235A': {
+    name: '235A',
+    fullName: 'Global X 高配当30-日本株式 ETF',
+    currency: 'JPY',
+    price: 1077,
+    annualDiv: 35.00,
+    freq: 4,
+    unit: 'JPY/口',
+    priceNote: '2025年 参考平均 約1,077円'
+  },
+  NTT: {
+    name: 'NTT (9432)',
+    fullName: 'NTT（日本電信電話）',
+    currency: 'JPY',
+    price: 150,
+    annualDiv: 5.25,
+    freq: 2,
+    unit: 'JPY/株',
+    priceNote: '2025年 参考平均 約150円'
+  },
+  MUFG: {
+    name: '三菱UFJ (8306)',
+    fullName: '三菱UFJフィナンシャル・グループ',
+    currency: 'JPY',
+    price: 1985,
+    annualDiv: 74,
+    freq: 2,
+    unit: 'JPY/株',
+    priceNote: '2025年 参考平均 約1,985円'
+  },
+  JT: {
+    name: 'JT (2914)',
+    fullName: '日本たばこ産業',
+    currency: 'JPY',
+    price: 4875,
+    annualDiv: 201,
+    freq: 2,
+    unit: 'JPY/株',
+    priceNote: '2025年 参考平均 約4,875円'
+  }
+};
+
+let currentTicker = null;
+let chartInstance = null;
+let lastCalcResult = null;
+
+function onTickerChange() {
+  const key = document.getElementById('ticker').value;
+  const t = TICKERS[key];
+  currentTicker = t;
+
+  // Update info box
+  const divDisplay = key === 'INV'
+    ? `¥${t.annualDiv.toLocaleString()} /1万口`
+    : (t.currency === 'USD' ? `$${t.annualDiv.toFixed(5)} /口` : `¥${t.annualDiv.toLocaleString()} /口`);
+  const priceDisplay = t.currency === 'USD' ? `$${t.price.toFixed(2)}` : `¥${t.price.toLocaleString()}`;
+
+  document.getElementById('ti-price').textContent = priceDisplay;
+  document.getElementById('ti-div').textContent = divDisplay;
+  document.getElementById('ti-freq').textContent = `年${t.freq}回`;
+
+  // Set amount placeholder hint
+  const amtInput = document.getElementById('amount');
+  if (t.currency === 'USD') {
+    amtInput.placeholder = '例：100000（JPY）または 1000（USD）';
+  } else {
+    amtInput.placeholder = '例：1000000（JPY）';
+  }
+}
+
+function onCurrencyChange() {
+  // just recalculate if we have results
+  if (lastCalcResult) calculate();
+}
+
+function getFx() {
+  return parseFloat(document.getElementById('fx').value) || 150;
+}
+
+function getDisplayCurrency() {
+  return document.getElementById('currency').value;
+}
+
+function calculate() {
+  const key = document.getElementById('ticker').value;
+  const t = TICKERS[key];
+  const amount = parseFloat(document.getElementById('amount').value);
+  const fx = getFx();
+  const dispCur = getDisplayCurrency();
+
+  if (!amount || amount <= 0) return;
+
+  // Convert amount to ticker currency
+  let amountInTickerCurrency = amount;
+  if (t.currency === 'USD' && dispCur === 'JPY') {
+    amountInTickerCurrency = amount / fx;
+  } else if (t.currency === 'JPY' && dispCur === 'USD') {
+    amountInTickerCurrency = amount * fx;
+  }
+
+  // Units
+  let units;
+  if (key === 'INV') {
+    // 1万口単位
+    units = amountInTickerCurrency / t.price; // actual units
+    // annualDiv is per 10000口
+    const annualDivPerUnit = t.annualDiv / 10000;
+    var annualDivTicker = units * annualDivPerUnit;
+  } else {
+    units = Math.floor(amountInTickerCurrency / t.price);
+    var annualDivTicker = units * t.annualDiv;
+  }
+
+  const monthlyDivTicker = annualDivTicker / 12;
+
+  // Convert to display currency
+  let annualDiv = annualDivTicker;
+  let monthlyDiv = monthlyDivTicker;
+  if (t.currency === 'USD' && dispCur === 'JPY') {
+    annualDiv *= fx;
+    monthlyDiv *= fx;
+  } else if (t.currency === 'JPY' && dispCur === 'USD') {
+    annualDiv /= fx;
+    monthlyDiv /= fx;
+  }
+
+  // Yield
+  const yieldPct = (annualDivTicker / (units * t.price)) * 100;
+
+  lastCalcResult = { t, key, units, annualDiv, monthlyDiv, yieldPct, fx, dispCur, amountInTickerCurrency };
+
+  // Display
+  const sym = dispCur === 'JPY' ? '¥' : '$';
+  const fmt = (n) => dispCur === 'JPY'
+    ? Math.round(n).toLocaleString()
+    : n.toFixed(2);
+
+  document.getElementById('res-units').textContent = key === 'INV'
+    ? units.toFixed(0)
+    : Math.floor(units).toLocaleString();
+  document.getElementById('res-units-sub').textContent = t.currency === 'JPY' ? '口 / 株' : 'shares';
+  document.getElementById('res-yield').textContent = yieldPct.toFixed(2);
+  document.getElementById('res-monthly').textContent = sym + fmt(monthlyDiv);
+  document.getElementById('res-monthly-unit').textContent = `${dispCur} / 月`;
+  document.getElementById('res-annual').textContent = sym + fmt(annualDiv);
+  document.getElementById('res-annual-unit').textContent = `${dispCur} / 年`;
+
+  // Yield bar (max reference 10%)
+  const barPct = Math.min(yieldPct / 12 * 100, 100);
+  document.getElementById('yieldBar').style.width = barPct + '%';
+  document.getElementById('yield-pct-label').textContent = yieldPct.toFixed(2) + '%';
+
+  // Breakdown table
+  const priceDisp = t.currency === 'USD'
+    ? `$${t.price.toFixed(2)} (¥${(t.price * fx).toFixed(0)})`
+    : `¥${t.price.toLocaleString()}`;
+  const rows = [
+    ['銘柄', t.fullName],
+    ['参考単価（2025年）', priceDisp],
+    ['投資金額', sym + fmt(amount)],
+    ['想定保有口数/株数', key === 'INV' ? units.toFixed(0) + ' 口' : Math.floor(units).toLocaleString() + (t.currency === 'USD' ? ' shares' : ' 口/株')],
+    ['年間分配金/株（原通貨・税引前）', t.currency === 'USD' ? `$${t.annualDiv.toFixed(5)}` : `¥${t.annualDiv}`],
+    ['年間分配金合計（原通貨）', t.currency === 'USD' ? `$${annualDivTicker.toFixed(2)}` : `¥${Math.round(annualDivTicker).toLocaleString()}`],
+    ['分配回数/年', t.freq + '回'],
+    ['参考利回り（税引前）', yieldPct.toFixed(3) + '%'],
+  ];
+  document.getElementById('breakdownBody').innerHTML = rows.map(([l, v]) =>
+    `<tr><td class="name">${l}</td><td class="val">${v}</td></tr>`
+  ).join('');
+
+  // Show cards
+  document.getElementById('resultsCard').classList.remove('hidden');
+  document.getElementById('resultsCard').classList.add('fade-in');
+  document.getElementById('fireCard').classList.remove('hidden');
+  document.getElementById('fireCard').classList.add('fade-in');
+
+  // Chart
+  drawChart(key, t, units, annualDivTicker, dispCur, fx);
+  calcFire();
+}
+
+function drawChart(key, t, units, annualDivTicker, dispCur, fx) {
+  const ctx = document.getElementById('divChart').getContext('2d');
+  if (chartInstance) chartInstance.destroy();
+
+  const months = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+  const monthlyBase = annualDivTicker / 12;
+
+  // Simulate monthly: for quarterly payers, set non-payment months to 0
+  let data = [];
+  if (t.freq === 12) {
+    // slight variation ±5%
+    data = months.map((_, i) => {
+      const v = monthlyBase * (0.97 + Math.sin(i * 0.8) * 0.03);
+      return dispCur === 'JPY' && t.currency === 'USD' ? v * fx
+           : dispCur === 'USD' && t.currency === 'JPY' ? v / fx : v;
+    });
+  } else if (t.freq === 4) {
+    // Quarterly: months 0,3,6,9 (Jan,Apr,Jul,Oct) or similar
+    const payMonths = [0, 3, 6, 9];
+    data = months.map((_, i) => {
+      if (payMonths.includes(i)) {
+        const v = (annualDivTicker / 4);
+        return dispCur === 'JPY' && t.currency === 'USD' ? v * fx
+             : dispCur === 'USD' && t.currency === 'JPY' ? v / fx : v;
+      }
+      return 0;
+    });
+  } else {
+    // Semi-annual: June, December
+    data = months.map((_, i) => {
+      if (i === 5 || i === 11) {
+        const v = annualDivTicker / 2;
+        return dispCur === 'JPY' && t.currency === 'USD' ? v * fx
+             : dispCur === 'USD' && t.currency === 'JPY' ? v / fx : v;
+      }
+      return 0;
+    });
+  }
+
+  const sym = dispCur === 'JPY' ? '¥' : '$';
+  chartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: months,
+      datasets: [{
+        label: '月間分配金（参考・税引前）',
+        data: data.map(v => dispCur === 'JPY' ? Math.round(v) : parseFloat(v.toFixed(2))),
+        backgroundColor: data.map(v => v > 0 ? 'rgba(201,169,74,0.7)' : 'rgba(201,169,74,0.1)'),
+        borderColor: data.map(v => v > 0 ? 'rgba(201,169,74,1)' : 'rgba(201,169,74,0.2)'),
+        borderWidth: 1,
+        borderRadius: 3,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { labels: { color: '#9a9790', font: { family: 'DM Mono', size: 11 } } },
+        tooltip: {
+          backgroundColor: '#181c22',
+          borderColor: '#252a34',
+          borderWidth: 1,
+          titleColor: '#c9a94a',
+          bodyColor: '#e8e4dc',
+          callbacks: {
+            label: (ctx) => ` ${sym}${dispCur === 'JPY' ? Math.round(ctx.parsed.y).toLocaleString() : ctx.parsed.y.toFixed(2)}`
+          }
+        }
+      },
+      scales: {
+        x: { ticks: { color: '#5c5a56', font: { family: 'DM Mono', size: 10 } }, grid: { color: '#1a1e26' } },
+        y: { ticks: { color: '#5c5a56', font: { family: 'DM Mono', size: 10 }, callback: v => sym + (dispCur === 'JPY' ? Math.round(v).toLocaleString() : v.toFixed(0)) }, grid: { color: '#1a1e26' } }
+      }
+    }
+  });
+}
+
+function calcFire() {
+  if (!lastCalcResult) return;
+  const { yieldPct, dispCur, fx, t } = lastCalcResult;
+  const targetMonthly = parseFloat(document.getElementById('fireTarget').value) || 200000;
+  const currentAsset = parseFloat(document.getElementById('fireCurrent').value) || 0;
+  const monthlyAdd = parseFloat(document.getElementById('fireMonthly').value) || 0;
+  const sym = dispCur === 'JPY' ? '¥' : '$';
+
+  // Needed asset for FIRE
+  const yieldDecimal = yieldPct / 100;
+  const neededAsset = yieldDecimal > 0 ? (targetMonthly * 12) / yieldDecimal : 0;
+
+  // Years to FIRE (simple linear)
+  const gap = neededAsset - currentAsset;
+  let yearsLabel;
+  if (gap <= 0) {
+    yearsLabel = '🎉 達成済み！';
+  } else if (monthlyAdd <= 0) {
+    yearsLabel = '積立なしでは計算不可';
+  } else {
+    const years = gap / (monthlyAdd * 12);
+    if (years > 100) yearsLabel = '100年以上（積立増額を検討）';
+    else yearsLabel = `約 ${Math.ceil(years)} 年`;
+  }
+
+  const pct = neededAsset > 0 ? Math.min((currentAsset / neededAsset) * 100, 100) : 0;
+  const fmt = (n) => dispCur === 'JPY' ? Math.round(n).toLocaleString() : n.toFixed(0);
+
+  document.getElementById('fm-need').textContent = sym + fmt(neededAsset);
+  document.getElementById('fm-need-sub').textContent = `月${sym}${fmt(targetMonthly)}の生活費を利回り${yieldPct.toFixed(2)}%で賄う`;
+  document.getElementById('fm-years').textContent = yearsLabel;
+  document.getElementById('fm-years-sub').textContent = `月${sym}${fmt(monthlyAdd)}の追加投資ベース（複利・税考慮なし）`;
+  document.getElementById('fm-pct').textContent = pct.toFixed(1) + '%';
+  document.getElementById('fm-pct-sub').textContent = `現在資産 ${sym}${fmt(currentAsset)} / 必要 ${sym}${fmt(neededAsset)}`;
+  document.getElementById('fireBar').style.width = pct + '%';
+  document.getElementById('fire-prog-pct').textContent = pct.toFixed(1) + '%';
+}
+
+// Init
+onTickerChange();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</body>
+</html>
